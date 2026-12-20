@@ -36,6 +36,39 @@ setup() {
   assert_output "blake2|$hash|data.iso"
 }
 
+@test "Parser: BSD format (SHA2-256 -> sha256 normalization)" {
+  local hash="668ea3acececb7235fbd0f4900e72d5f12c9b07e5c778fd36cb1e9b5828fd65a"
+  local line="SHA2-256 (Image-ExifTool-13.59.tar.gz) = $hash"
+
+  run core::parse_line "$line"
+
+  assert_success
+  assert_output "sha256|$hash|Image-ExifTool-13.59.tar.gz"
+}
+
+@test "Parser: BSD format (SHA2-512 -> sha512 normalization)" {
+  local hash
+  hash=$(printf 'a%.0s' {1..128})
+  local line="SHA2-512 (exiftool.zip) = $hash"
+
+  run core::parse_line "$line"
+
+  assert_success
+  assert_output "sha512|$hash|exiftool.zip"
+}
+
+@test "Parser: BSD format keeps BLAKE2s distinct from blake2" {
+  # BLAKE2s is a different algorithm from BLAKE2b; it must not be aliased to blake2.
+  local hash
+  hash=$(printf 'b%.0s' {1..64})
+  local line="BLAKE2S (data.tar) = $hash"
+
+  run core::parse_line "$line"
+
+  assert_success
+  assert_output "blake2s|$hash|data.tar"
+}
+
 @test "Parser: BSD format with spaces in filename" {
   local hash="d41d8cd98f00b204e9800998ecf8427e"
   local line="MD5 (file with spaces.txt) = $hash"

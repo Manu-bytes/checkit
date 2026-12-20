@@ -64,7 +64,16 @@ core::parse_line() {
     local hash="${BASH_REMATCH[3]}"
     local algo_lower="${algo_tag,,}"
 
-    if [[ "$algo_lower" == "blake2b" ]]; then algo_lower="blake2"; fi
+    # Normalizes BLAKE2B only; BLAKE2S is a distinct algorithm and stays as blake2s
+    if [[ "$algo_lower" == "blake2b" ]]; then
+      algo_lower="blake2"
+    fi
+
+    # Normalizes "sha2-" prefix (e.g., sha2-256 -> sha256)
+    if [[ "$algo_lower" == "sha2-"* ]]; then
+      algo_lower="${algo_lower/sha2-/sha}"
+    fi
+
     echo "$algo_lower|$hash|$filename"
     return 0
   fi

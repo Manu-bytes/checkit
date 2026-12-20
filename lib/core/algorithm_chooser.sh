@@ -35,7 +35,8 @@ core::identify_algorithm() {
 
   # 3. Normalize Hint
   # Convert to lowercase using Bash 4.0+ operator for performance.
-  local hint_lower="${filename_hint,,}"
+  local basename_hint="${filename_hint##*/}"
+  local hint_lower="${basename_hint,,}"
 
   case "$length" in
   32)
@@ -156,16 +157,23 @@ core::identify_from_file() {
     # Use uppercase for regex matching
     local line_upper="${line^^}"
 
-    if [[ "$line_upper" =~ ^(SHA256|SHA512|SHA1|MD5|BLAKE2[BS]?)[[:space:]]*\( ]]; then
+    if [[ "$line_upper" =~ ^(SHA1|SHA224|SHA256|SHA384|SHA512|SHA2-224|SHA2-256|SHA2-384|SHA2-512|MD5|BLAKE2[BS]?)[[:space:]]*\( ]]; then
       local algo_raw="${BASH_REMATCH[1]}"
 
-      # Normalize BLAKE2B/BLAKE2S
-      if [[ "$algo_raw" == "BLAKE2B" ]]; then
-        echo "blake2"
-      else
-        # Convert to lowercase (Bash Native)
-        echo "${algo_raw,,}"
+      # Converts to lowercase (Bash Native)
+      local algo="${algo_raw,,}"
+
+      # Normalizes BLAKE2B only; BLAKE2S is a distinct algorithm and stays as blake2s
+      if [[ "$algo" == "blake2b" ]]; then
+        algo="blake2"
       fi
+
+      # Normalizes "sha2-" prefix (e.g., sha2-256 -> sha256)
+      if [[ "$algo" == "sha2-"* ]]; then
+        algo="${algo/sha2-/sha}"
+      fi
+
+      echo "$algo"
       return "$EX_SUCCESS"
     fi
   done <"$file"

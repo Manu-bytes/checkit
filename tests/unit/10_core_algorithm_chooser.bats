@@ -75,7 +75,38 @@ teardown() {
   assert_output "blake2"
 }
 
+@test "Core: identify_algorithm ignores directory names when resolving the BLAKE2 hint" {
+  local hash_128 hash_64
+  hash_128=$(printf 'b%.0s' {1..128})
+  hash_64=$(printf 'c%.0s' {1..64})
+
+  # The directory path contains b2/blake hints but the basename does not.
+  run core::identify_algorithm "$hash_128" "/tmp/b2-cache/archive.bin"
+  assert_success
+  assert_output "sha512"
+
+  run core::identify_algorithm "$hash_64" "/tmp/blake-dir/file.bin"
+  assert_success
+  assert_output "sha256"
+}
+
 # --- SECTION 3: Smart File Scanning (BSD Tags) ---
+
+@test "Core: identify_from_file detects and normalizes SHA2-* aliases in BSD-style tags" {
+  # Test for SHA2-256 without space before parentheses
+  echo "SHA2-256(Image-ExifTool-13.59.tar.gz)= 668ea3acececb7235fbd0f4900e72d5f12c9b07e5c778fd36cb1e9b5828fd65a" >"$TEST_FILE"
+
+  run core::identify_from_file "$TEST_FILE"
+  assert_success
+  assert_output "sha256"
+
+  # Test for SHA2-512
+  echo "SHA2-512(exiftool.zip)= 44b512b25af5..." >"$TEST_FILE"
+
+  run core::identify_from_file "$TEST_FILE"
+  assert_success
+  assert_output "sha512"
+}
 
 @test "Core: identify_from_file detects SHA-512 from BSD-style tag" {
   echo "SHA512 (data.tar) = cf83e135..." >"$TEST_FILE"
@@ -93,6 +124,15 @@ teardown() {
   assert_success
   # Expecting normalized output "blake2" (for b2sum compatibility)
   assert_output "blake2"
+}
+
+@test "Core: identify_from_file keeps BLAKE2s distinct from BLAKE2b" {
+  # BLAKE2s is a different algorithm from BLAKE2b and must never be aliased to blake2.
+  echo "BLAKE2s (data.tar) = cf83e135..." >"$TEST_FILE"
+
+  run core::identify_from_file "$TEST_FILE"
+  assert_success
+  assert_output "blake2s"
 }
 
 # --- SECTION 4: Smart File Scanning (Headers) ---

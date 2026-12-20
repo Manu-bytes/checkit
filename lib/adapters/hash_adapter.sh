@@ -147,6 +147,11 @@ hash_adapter::verify() {
   # 1. Normalization
   if [[ "$algo" =~ ^b2-?([0-9]+)$ ]]; then algo="blake2-${BASH_REMATCH[1]}"; fi
   if [[ "$algo" =~ ^blake2b-?([0-9]+)$ ]]; then algo="blake2-${BASH_REMATCH[1]}"; fi
+  if [[ "$algo" == "blake2b" ]]; then algo="blake2"; fi
+
+  # 1b. Unsupported Algorithm Guard
+  # BLAKE2s is a distinct 256-bit algorithm; b2sum implements BLAKE2b only.
+  if [[ "$algo" == "blake2s" ]]; then return "$EX_OPERATIONAL_ERROR"; fi
 
   # 2. Length Validation
   local expected_len
@@ -158,7 +163,7 @@ hash_adapter::verify() {
   # 3. Strategy Selection
 
   # A) Blake Family (Always Native)
-  if [[ "$algo" == "blake2"* ]]; then
+  if [[ "$algo" == "blake2" || "$algo" =~ ^blake2-[0-9]+$ ]]; then
     local cmd="b2sum"
     local args=("-c" "-")
     if [[ "$algo" =~ ^blake2-([0-9]+)$ ]]; then args=("-l" "${BASH_REMATCH[1]}" "-c" "-"); fi
@@ -212,9 +217,13 @@ hash_adapter::calculate() {
   # Ensure input aliases (b2-160, blake-160) map to internal 'blake2-160'
   if [[ "$algo" =~ ^b2-?([0-9]+)$ ]]; then algo="blake2-${BASH_REMATCH[1]}"; fi
   if [[ "$algo" =~ ^blake2b-?([0-9]+)$ ]]; then algo="blake2-${BASH_REMATCH[1]}"; fi
+  if [[ "$algo" == "blake2b" ]]; then algo="blake2"; fi
+
+  # BLAKE2s is a distinct 256-bit algorithm; b2sum implements BLAKE2b only.
+  if [[ "$algo" == "blake2s" ]]; then return "$EX_OPERATIONAL_ERROR"; fi
 
   # A) Blake Family
-  if [[ "$algo" == "blake2"* ]]; then
+  if [[ "$algo" == "blake2" || "$algo" =~ ^blake2-[0-9]+$ ]]; then
     local cmd="b2sum"
     local args=()
     if [[ "$algo" =~ ^blake2-([0-9]+)$ ]]; then args=("-l" "${BASH_REMATCH[1]}"); fi

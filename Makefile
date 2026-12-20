@@ -6,7 +6,7 @@ BATS_BIN := bats
 BATS_FLAGS := --recursive
 HAS_COREUTILS := $(shell command -v sha256sum 2> /dev/null)
 HAS_PERL_SHA  := $(shell command -v shasum 2> /dev/null)
-TYPE_TEST ?= navite
+TYPE_TEST ?= native
 
 ifeq ($(TYPE_TEST),perl)
 	TEST_MSG := "✅ shasum (Perl) Test Suite completed."

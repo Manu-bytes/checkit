@@ -98,6 +98,21 @@ teardown() {
   assert_failure "$EX_INTEGRITY_FAIL"
 }
 
+@test "Adapter: verify rejects BLAKE2s instead of verifying it as BLAKE2b" {
+  # BLAKE2s is a distinct 256-bit algorithm. b2sum only implements BLAKE2b,
+  # so a true b2sum here would verify the wrong algorithm.
+  local hash
+  hash=$(printf 'd%.0s' {1..64})
+
+  run hash_adapter::verify "blake2s" "$TEST_FILE" "$hash"
+  assert_failure "$EX_OPERATIONAL_ERROR"
+}
+
+@test "Adapter: calculate rejects BLAKE2s instead of hashing it with b2sum" {
+  run hash_adapter::calculate "blake2s" "$TEST_FILE"
+  assert_failure "$EX_OPERATIONAL_ERROR"
+}
+
 # --- Calculation Logic ---
 
 @test "Adapter: calculate generates proper output format" {
